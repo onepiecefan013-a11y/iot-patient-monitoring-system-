@@ -1,4 +1,4 @@
-from flask import Flask, request, jsonify, render_template
+from flask import Flask, request, jsonify
 from flask_cors import CORS
 from datetime import datetime
 import requests
@@ -193,10 +193,6 @@ def health_check():
         "latest_data": latest_data,
         "blynk_token": "Configured" if BLYNK_AUTH_TOKEN else "Missing"
     })
-
-@app.route('/')
-def dashboard():
-    return render_template('dashboard.html', data=latest_data)
 
 @app.route('/data')
 def get_data():
