@@ -4,8 +4,6 @@ from datetime import datetime
 import requests
 import urllib.parse
 import logging
-import threading
-import time
 import os
 
 app = Flask(__name__)
@@ -29,6 +27,19 @@ latest_data = {
     "last_update": None,
     "data_count": 0
 }
+
+# Add a root route
+@app.route('/')
+def home():
+    return jsonify({
+        "message": "ESP32 Health Monitor API",
+        "status": "running",
+        "endpoints": {
+            "health": "/api/health (GET)",
+            "sensor_data": "/api/sensor-data (POST/GET)"
+        },
+        "timestamp": datetime.now().isoformat()
+    })
 
 def check_critical(hr, spo2):
     """Return status string based on vitals"""
@@ -55,7 +66,7 @@ def send_to_blynk(vpin, value):
             logger.info(f"✅ Blynk: Sent {value} to {vpin}")
             return True
         else:
-            logger.error(f"❌ Blynk API error for {vpin}: {response.status_code} - {response.text}")
+            logger.error(f"❌ Blynk API error for {vpin}: {response.status_code}")
             return False
     except Exception as e:
         logger.error(f"❌ Error sending to Blynk {vpin}: {e}")
@@ -76,23 +87,6 @@ def update_blynk_dashboard(heart_rate, spO2, ecg_value, temperature):
     logger.info(f"📊 Blynk update: {success_count}/5 successful")
     
     return status
-
-def test_blynk_connection():
-    """Test Blynk connection on startup"""
-    test_data = [
-        ("V0", 72),
-        ("V1", 98),
-        ("V2", 1024),
-        ("V3", "Connection Test"),
-        ("V4", 36.5)
-    ]
-    success_count = 0
-    for vpin, value in test_data:
-        if send_to_blynk(vpin, value):
-            success_count += 1
-        time.sleep(1)
-    logger.info(f"🧪 Blynk test: {success_count}/5 successful")
-    return success_count == 5
 
 @app.route('/api/sensor-data', methods=['POST'])
 def receive_sensor_data():
@@ -152,14 +146,7 @@ def health_check():
         "latest_data": latest_data
     })
 
-# ---------------- Render-ready startup ----------------
-def startup_tasks():
-    try:
-        test_blynk_connection()
-    except Exception as e:
-        logger.error(f"❌ Blynk test failed: {e}")
-
 if __name__ == '__main__':
-    threading.Thread(target=startup_tasks, daemon=True).start()
     port = int(os.environ.get("PORT", 5000))
-    app.run(host='0.0.0.0', port=port, debug=True)
+    logger.info(f"🚀 Starting server on port {port}")
+    app.run(host='0.0.0.0', port=port, debug=False)
